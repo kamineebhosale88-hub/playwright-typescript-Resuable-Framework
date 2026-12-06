@@ -8,7 +8,10 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', {
+    outputFolder: 'playwright-report',
+    open: 'never'
+  }]],
   use: {
     baseURL: 'https://www.saucedemo.com',
     trace: 'retain-on-failure',
