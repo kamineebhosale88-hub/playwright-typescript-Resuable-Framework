@@ -5,7 +5,6 @@ pipeline {
 
         stage('Checkout Code') {
             steps {
-                echo 'Fetching code from GitHub'
                 checkout scm
             }
         }
@@ -16,7 +15,7 @@ pipeline {
             }
         }
 
-        stage('Install Playwright Browsers') {
+        stage('Install Browsers') {
             steps {
                 bat 'npx playwright install chromium'
             }
@@ -31,19 +30,18 @@ pipeline {
 
     post {
         always {
-            archiveArtifacts artifacts:
-                'playwright-report/**, test-results/**',
-                allowEmptyArchive: true
 
-            echo 'Playwright execution completed'
-        }
+            echo 'Publishing Playwright HTML Report'
 
-        success {
-            echo 'All tests passed!'
-        }
+            publishHTML(target: [
+                reportName: 'Playwright HTML Report',
+                reportDir: 'playwright-report',
+                reportFiles: 'index.html',
+                keepAll: true,
+                alwaysLinkToLastBuild: true,
+                allowMissing: false
+            ])
 
-        failure {
-            echo 'Some tests failed. Check the execution logs.'
         }
     }
 }
