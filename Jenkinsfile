@@ -1,47 +1,54 @@
 pipeline {
     agent any
-
     stages {
-
         stage('Checkout Code') {
             steps {
                 checkout scm
             }
         }
-
-        stage('Install Dependencies') {
+        stage('Build Docker Image') {
             steps {
-                bat 'npm ci'
+                bat 'docker build -t playwright-ts-tests .'
             }
         }
-
-        stage('Install Browsers') {
+        stage('Run Playwright in Docker') {
             steps {
-                bat 'npx playwright install chromium'
-            }
-        }
-
-        stage('Execute Playwright Tests') {
-            steps {
-                bat 'npx playwright test'
+                script {
+                    def testStatus = bat(
+                        returnStatus: true,
+                        script: 'docker run --name playwright-test-run playwright-ts-tests'
+                    )
+                    // Copy reports even when tests fail
+                    bat(
+                        returnStatus: true,
+                        script: 'docker cp playwright-test-run:/app/playwright-report playwright-report'
+                    )
+                    bat(
+                        returnStatus: true,
+                        script: 'docker cp playwright-test-run:/app/test-results test-results'
+                    )
+                    bat 'docker rm -f playwright-test-run'
+                    if (testStatus != 0) {
+                        error('Playwright tests failed inside Docker')
+                    }
+                }
             }
         }
     }
-
     post {
         always {
-
-            echo 'Publishing Playwright HTML Report'
-
+            archiveArtifacts(
+                artifacts: 'playwright-report/**,test-results/**',
+                allowEmptyArchive: true
+            )
             publishHTML(target: [
                 reportName: 'Playwright HTML Report',
                 reportDir: 'playwright-report',
                 reportFiles: 'index.html',
                 keepAll: true,
                 alwaysLinkToLastBuild: true,
-                allowMissing: false
+                allowMissing: true
             ])
-
         }
     }
 }
