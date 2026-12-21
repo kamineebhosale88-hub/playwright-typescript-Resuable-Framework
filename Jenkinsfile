@@ -8,7 +8,7 @@ pipeline {
         }
         stage('Build Docker Image') {
             steps {
-                bat 'docker build -t playwright-ts-tests .'
+                bat 'docker build -t playwright-ts-tests1 .'
             }
         }
         stage('Run Playwright in Docker') {
@@ -16,7 +16,7 @@ pipeline {
                 script {
                     def testStatus = bat(
                         returnStatus: true,
-                        script: 'docker run --name playwright-test-run playwright-ts-tests'
+                        script: 'docker run --name playwright-test-run playwright-ts-tests1'
                     )
                     // Copy reports even when tests fail
                     bat(
@@ -27,7 +27,7 @@ pipeline {
                         returnStatus: true,
                         script: 'docker cp playwright-test-run:/app/test-results test-results'
                     )
-                    bat 'docker rm -f playwright-test-run'
+                    bat 'docker rm -f playwright-test-run1'
                     if (testStatus != 0) {
                         error('Playwright tests failed inside Docker')
                     }
